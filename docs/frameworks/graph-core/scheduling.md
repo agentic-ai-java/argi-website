@@ -9,6 +9,9 @@ keywords: [Graph, Scheduling, ScheduleConfig, ScheduledAgentTask, ScheduledAgent
 
 Graph Core 提供了本地定时执行图的基础类。`ScheduleConfig` 描述调度策略，`ScheduledAgentTask` 绑定 `CompiledGraph` 和调度配置，`ScheduledAgentManager` 管理已注册任务。
 
+本文对应 [Core 37508d1](https://github.com/agentic-ai-java/argi/tree/37508d1c6aec6d47e839074136a1b44da376c7c2) 的
+`io.github.agentic-ai-java:argi-workflow-graph-core:2.1.0-RC2-SNAPSHOT`，不代表该版本已发布到 Maven Central。
+
 ## 核心类型
 
 | 类型 | 说明 |
@@ -37,9 +40,9 @@ Graph Core 提供了本地定时执行图的基础类。`ScheduleConfig` 描述�
 ## 创建定时任务
 
 ```java
-import io.github.agentic.ai.graph.RunnableConfig;
-import io.github.agentic.ai.graph.scheduling.ScheduleConfig;
-import io.github.agentic.ai.graph.scheduling.ScheduledAgentTask;
+import io.github.agentic.ai.workflow.graph.RunnableConfig;
+import io.github.agentic.ai.workflow.graph.scheduling.ScheduleConfig;
+import io.github.agentic.ai.workflow.graph.scheduling.ScheduledAgentTask;
 
 import java.time.Duration;
 import java.util.Map;
@@ -74,8 +77,11 @@ ScheduleConfig config = ScheduleConfig.builder()
     .fixedRate(60_000)
     .initialDelay(5_000)
     .inputs(Map.of("input", "Collect metrics"))
-    .addListener((event, data) -> {
-        System.out.println("Schedule event: " + event);
+    .addListener(new io.github.agentic.ai.workflow.graph.scheduling.ScheduleLifecycleListener() {
+        @Override
+        public void onEvent(ScheduleEvent event, Object data) {
+            System.out.println("Schedule event: " + event);
+        }
     })
     .build();
 ```
@@ -83,8 +89,8 @@ ScheduleConfig config = ScheduleConfig.builder()
 ## 管理任务
 
 ```java
-import io.github.agentic.ai.graph.scheduling.ScheduledAgentManager;
-import io.github.agentic.ai.graph.scheduling.ScheduledAgentManagerFactory;
+import io.github.agentic.ai.workflow.graph.scheduling.ScheduledAgentManager;
+import io.github.agentic.ai.workflow.graph.scheduling.ScheduledAgentManagerFactory;
 
 ScheduledAgentManager manager = ScheduledAgentManagerFactory.getInstance().getManager();
 
@@ -94,5 +100,12 @@ int activeCount = manager.getActiveTaskCount();
 manager.getTask(taskId).ifPresent(ScheduledAgentTask::stop);
 ```
 
-`ScheduledAgentTask.stop()` 会取消底层 `ScheduledFuture`，并从 active manager 中注销任务。
+**注册不是启动。** 构造任务时就会向工厂当前选中的 manager 注册；即使还没调用 `start()`，该 manager 也能按 ID 找到任务。
+切换 provider 只影响之后构造的任务，不迁移旧任务。保留原任务引用：调用 `task.stop()` 会取消已安排的执行并向**原注册 manager** 注销，重复停止不会再次注销。不要从新 manager 按旧 ID 查找任务。
+
+**关闭与注册互斥。** 默认 manager 的 `shutdown()` 停止已注册的任务、清空登记并关闭调度器。
+若注册先完成，关闭流程会清理它；若关闭先取得写锁，随后构造任务会抛出 `IllegalStateException`，不会遗留登记。
+只想停止一个任务时用 `stop()`，不要关闭进程共享的默认 manager。
+
+[可运行的 Java 示例](https://github.com/agentic-ai-java/argi-website/tree/main/examples/scheduling-registration)在独立 JVM 中验证构造即注册、切换 provider 后重复停止、关闭后拒绝注册。它不验证分布式调度，也不依赖模型或计时等待。
 
