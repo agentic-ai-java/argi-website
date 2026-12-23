@@ -142,6 +142,7 @@ const sidebars: SidebarsConfig = {
         'frameworks/agent-framework/batched-array-loops',
         'frameworks/agent-framework/planner',
         'frameworks/agent-framework/tools-as-agent',
+        'frameworks/agent-framework/independent-workflow',
         'frameworks/agent-framework/workflow',
         'frameworks/agent-framework/a2a',
       ],

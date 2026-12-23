@@ -7,6 +7,9 @@ description: "了解 Agent Framework 中的工作流机制，以及如何利用�
 
 # 工作流
 
+> 使用不依赖 Graph 的 `argi-workflow-core`、声明式输入输出 Schema、连续挂起恢复及子流程边界，
+> 请参阅 [独立工作流：Schema 与恢复边界](./independent-workflow)。
+
 Graph 是 Agent Framework 的底层运行时。**我们建议开发者使用 Agent Framework 构建高阶应用，但直接使用底层 Graph API 也是完全可行的。**
 Graph 是一个低级工作流和多智能体编排框架，使开发者能够实现复杂的应用程序编排。
 
