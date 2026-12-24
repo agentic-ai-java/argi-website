@@ -129,6 +129,7 @@ const sidebars: SidebarsConfig = {
         'frameworks/agent-framework/model-retry',
         'frameworks/agent-framework/model-fallback',
         'frameworks/agent-framework/context-window-budget',
+        'frameworks/agent-framework/strict-tool-state',
         'frameworks/agent-framework/tool-execution-policies',
         'frameworks/agent-framework/hitl',
       ],
